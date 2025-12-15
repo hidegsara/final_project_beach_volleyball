@@ -800,7 +800,8 @@ ggplot(volley_match, aes(duration, height_diff)) +
 ## sample estimates:
 ##         cor 
 ## -0.04088529</code></pre>
-<pre class="r"><code>## Hypothesis 2.
+<pre class="r"><code>### Based on this analysis the correlation coefficient (-0.041) shows a very weak negative correlation between the winning team&#39;s height advantage and the duration of the match, based on this no relationship can be detected on this dataset between these variables.
+## Hypothesis 2.
 model1 &lt;- lm(volley_match$duration ~ volley_match$height_diff + volley_match$rank_diff)
 
 ### Testing the reliability of the model by plotting residual diagnostics and checking for outliers.
