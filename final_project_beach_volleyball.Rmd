@@ -10,6 +10,7 @@ knitr::opts_chunk$set (echo=TRUE)
 
 library(tidyverse)
 library(lubridate)
+library(ggfortify)
 ```
 
 # Introduction
@@ -19,7 +20,7 @@ library(lubridate)
 volley_data <- read.csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/refs/heads/main/data/2020/2020-05-19/vb_matches.csv")
 ```
 
-# Exploring the dataset
+# Exploring the dataset and the context of the data.
 ```{r}
 str(volley_data)
 glimpse(volley_data)
@@ -30,6 +31,7 @@ volley_data <- volley_data %>%
 
 ## General information
 summary(volley_data$year)
+summary(volley_data$gender)
 
 nlevels(volley_data$country)
 summary(volley_data$country)
@@ -37,8 +39,9 @@ summary(volley_data$country)
 nlevels(volley_data$tournament)
 summary(volley_data$tournament)
 ```
+This dataset contains information about 76756 beach volleyball matches from 2002 to 2019, of which 40270 were men's and 36486 were women's matches. The matches were played in 51 different countries at 177 different FIVB and AVP tournaments.
 
-#Fixing coding errors and unpractical coding choices.
+#Fixing coding errors and inconveniences, getting the dataset ready for analysis.
 ```{r}
 ### Players' ages are displayed with decimals, but for the age of a player this does not make sense, so the ages were modified to integers.
 volley_data <- volley_data %>%
@@ -56,6 +59,8 @@ volley_match <- volley_data %>%
 volley_match <- volley_match %>%
   mutate(duration = as.numeric(hms(duration)) / 60)
 
+summary(volley_match$duration)
+
 ### Creating a variable determining whether or not the higher ranked team won the given match.
 volley_match <- volley_match %>%
   mutate(winner = case_when(w_rank > l_rank ~ "unexpected", TRUE ~ "expected"))
@@ -66,7 +71,9 @@ volley_match <- volley_match %>%
 
 ### Creating a variable reporting whether or not the team with a taller average height won the match.
 volley_match <- volley_match %>%
-  mutate(heigth = case_when(w_avg_hgt > l_avg_hgt ~ "taller", TRUE ~ "shorter"))
+  mutate(height = case_when(w_avg_hgt > l_avg_hgt ~ "taller", TRUE ~ "shorter"))
+
+table(volley_match$winner, volley_match$height)
 
 ### Creating a variable for the difference between the two teams' average heights. (Since we always subtract the loser team's average height from the winner team's average height, if the number is positive, the winner team was taller, and if the number is negative, the losing team was taller.)
 volley_match <- volley_match %>%
@@ -90,7 +97,12 @@ volley_match <- volley_match %>%
   mutate(w_rank = as.integer(w_rank), l_rank = as.integer(l_rank))
 
 volley_match <- volley_match %>%
-  mutate(rank_diff = l_rank - w_rank)
+  mutate(rank_diff = l_rank - w_rank) %>%
+  filter(!is.na(duration)) %>%
+  filter(!is.na(height_diff)) %>%
+  filter(!is.na(rank_diff))
+
+
 
 volley_match
 ```
@@ -103,7 +115,7 @@ ggplot(volley_match, aes(height_diff)) +
   theme_light()
 
 qqnorm(volley_match$height_diff)
-qqline(volley_match$height_diff)
+qqline(volley_match$height_diff, col = "blue")
 
 ### Based on the histogram and Q-Q plot the heigth differences are distributed normally, since the points on the plot follow 
 
@@ -113,7 +125,7 @@ ggplot(volley_match, aes(rank_diff)) +
   theme_light()
 
 qqnorm(volley_match$rank_diff)
-qqline(volley_match$rank_diff)
+qqline(volley_match$rank_diff, col = "blue")
 
 ### Checking the distribution of match durations to check the normality assumption.
 ggplot(volley_match, aes(as.integer(duration))) +
@@ -122,7 +134,7 @@ ggplot(volley_match, aes(as.integer(duration))) +
 
 
 qqnorm(volley_match$duration)
-qqline(volley_match$duration)
+qqline(volley_match$duration, col = "blue")
 
 ### Although the distribution of rank differences seems to differ more from normal distribution, the points of the Q-Q plot still relatively follow the reference line, o the distribution can be viewed as normal.
 ```
@@ -130,7 +142,7 @@ qqline(volley_match$duration)
 # Hypotheses 
 Beach volleyball is a sport where height matters a lot. Teams who are a lot taller than their opponents usually win easily, since they can spike from higher, so they are harder to block, and they have a lot more possibilities in attacking. the hypothesis of this research is that the beach volleyball matches where the winning team was a lot taller than the losing team had shorter duration, in other words, the difference between the average heights of opposing teams is negatively correlated with the length of the volleyball match.
 
-Similarly, the ranking of each team also gives us information about which team is supposed to be better. There might be teams that are shorter, but are more skilled or experienced. A linear regression model with the duration of the match as the predicted variable, and the height difference and rank difference of the opposing teams as predictors will also be tested.
+Similarly, the ranking of each team also gives us information about which team is supposed to be better. The rankings in international volleyball use a point system based on previous tournament performances, so it is a great indicator of experience and skill. A linear regression model with the duration of the match as the predicted variable, and the height difference and rank difference of the opposing teams as predictors will also be tested to find out if the height difference and difference in ranking both play a role in the duration of each match.
 
 # Testing the hypotheses
 ```{r}
@@ -140,8 +152,27 @@ ggplot(volley_match, aes(duration, height_diff)) +
   geom_smooth(method = "lm", color = "blue") +
   theme_light()
 
+cor.test(volley_match$duration, volley_match$height_diff)
+
+
+
 ## Hypothesis 2.
 model1 <- lm(volley_match$duration ~ volley_match$height_diff + volley_match$rank_diff)
+
+### Testing the reliability of the model by plotting residual diagnostics and checking for outliers.
+autoplot(model1)
+
+model1 %>%
+  augment() %>%
+  arrange(desc(.cooksd)) %>%
+  select(.cooksd, .hat)
+
+model1 %>%
+  augment() %>%
+  arrange(desc(.hat)) %>%
+  select(.cooksd, .hat)
+
+### Although the plots show some outliers due to the big sample size no observation proved to have a high enough leverage or influence that they would have to be take out of the analysis. Because of the small percentage of the variability explained by the model, no relationship was detected between the observed variables
 ```
 
 
