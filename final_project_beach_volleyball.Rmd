@@ -11,6 +11,7 @@ knitr::opts_chunk$set (echo=TRUE)
 library(tidyverse)
 library(lubridate)
 library(ggfortify)
+library(broom)
 ```
 
 # Introduction
@@ -24,7 +25,6 @@ volley_data <- read.csv("https://raw.githubusercontent.com/rfordatascience/tidyt
 ```{r}
 str(volley_data)
 glimpse(volley_data)
-head(volley_data)
 
 volley_data <- volley_data %>%
   mutate(circuit = factor(circuit), tournament = factor(tournament), country = factor(country), year = factor(year), gender = factor(gender))
@@ -101,10 +101,6 @@ volley_match <- volley_match %>%
   filter(!is.na(duration)) %>%
   filter(!is.na(height_diff)) %>%
   filter(!is.na(rank_diff))
-
-
-
-volley_match
 ```
 
 # Assumption checks
@@ -172,7 +168,7 @@ model1 %>%
   arrange(desc(.hat)) %>%
   select(.cooksd, .hat)
 
-### Although the plots show some outliers due to the big sample size no observation proved to have a high enough leverage or influence that they would have to be take out of the analysis. Because of the small percentage of the variability explained by the model, no relationship was detected between the observed variables
+### Although the plots show some outliers due to the big sample size no observation proved to have a high enough leverage or influence that they would have to be take out of the analysis. Because of the small percentage of the variability explained by the model, no relationship was detected between the observed variables.
 ```
 
 
